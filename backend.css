@@ -1,0 +1,13 @@
+/* Backend UI: medals, badge, status pills */
+.badge{
+  display:none;background:var(--err);color:var(--bg);
+  border-radius:999px;padding:0 6px;font-size:12px;font-weight:700;
+  margin-left:4px;vertical-align:middle;
+}
+.medals{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.medal{
+  border:2px solid var(--line);border-radius:999px;padding:6px 16px;
+  font:700 14px "Trebuchet MS",sans-serif;color:var(--muted);
+  background:var(--surface);
+}
+.medal.earned{border-color:var(--accent);color:var(--accent);background:var(--tint)}
