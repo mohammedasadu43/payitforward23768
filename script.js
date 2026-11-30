@@ -5,17 +5,25 @@ const SESSIONS = [
 ];
 
 let state = {filter:"All days", sel:null, booking:null, offer:null, answers:null, bookings:[], nextId:1, editing:null, confirming:null, viewing:null,
-               offers:[], nextOfferId:1, incoming:[], nextInId:1, withdrawing:null, openReq:null, msg:null};
+               offers:[], nextOfferId:1, incoming:[], nextInId:1, withdrawing:null, openReq:null, msg:null,
+               me:null, unread:0, notice:null, booked:null, editId:null, editOptions:null,
+               rateId:null, rateTarget:null, viewProfile:null, viewStats:null, viewMedals:null};
 const app = document.getElementById('app');
 
 const NOTE = '<div class="note">These offers are fictional examples for prototype evaluation; they are not real appointments. Peer feedback is informal, not expert career advice.</div>';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-function go(view) {
-  const screens = {home, find, details, request, questions, booked, manage, myOffers, incoming, offer, offered, how};
-  app.innerHTML = screens[view]();
+async function go(view) {
+  const screens = {home, find, details, request, questions, booked, manage, myOffers, incoming,
+                   offer, offered, how, login, signup, dashboard, profile, received,
+                   reschedule, rate, notifications};
+  const fn = screens[view];
+  if (!fn) { app.innerHTML = `<h1>Not available</h1><p>That screen does not exist yet.</p>`; return; }
+  const html = await fn();
+  app.innerHTML = html;
   window.scrollTo(0, 0);
   app.focus({preventScroll:true});
+  if (typeof updateBadge === 'function') updateBadge();
 }
 
 function home() {
