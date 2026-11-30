@@ -6,11 +6,13 @@
 <title>Pay It Forward</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="manage-sessions.css">
+<link rel="stylesheet" href="nav.css">
 </head>
 <body>
 <header>
   <button class="brand" onclick="go('home')">💚 Pay It Forward</button>
-  <nav aria-label="Main">
+  <button class="menu-toggle" onclick="toggleMenu()" aria-expanded="false" aria-controls="mainnav" aria-label="Menu">☰</button>
+  <nav id="mainnav" aria-label="Main">
     <button onclick="go('home')">Home</button>
     <button onclick="go('find')">Find help</button>
     <button onclick="go('manage')">My sessions</button>
@@ -24,6 +26,7 @@
 <script src="manage-sessions.js"></script>
 <script src="my-offers.js"></script>
 <script src="incoming-requests.js"></script>
+<script src="nav.js"></script>
 <script src="script.js"></script>
 </body>
 </html>
