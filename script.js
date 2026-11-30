@@ -4,14 +4,15 @@ const SESSIONS = [
   {id:3, name:"Riley C.",  year:"Fourth-year student", day:"Saturday", time:"11:00 AM", topic:"Project descriptions",      blurb:"I can help you describe class and personal projects for a first resume."}
 ];
 
-let state = {filter:"All days", sel:null, booking:null, offer:null};
+let state = {filter:"All days", sel:null, booking:null, offer:null, answers:null, bookings:[], nextId:1, editing:null, confirming:null, viewing:null,
+               offers:[], nextOfferId:1, incoming:[], nextInId:1, withdrawing:null, openReq:null, msg:null};
 const app = document.getElementById('app');
 
 const NOTE = '<div class="note">These offers are fictional examples for prototype evaluation; they are not real appointments. Peer feedback is informal, not expert career advice.</div>';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 function go(view) {
-  const screens = {home, find, details, request, booked, offer, offered, how};
+  const screens = {home, find, details, request, questions, booked, manage, myOffers, incoming, offer, offered, how};
   app.innerHTML = screens[view]();
   window.scrollTo(0, 0);
   app.focus({preventScroll:true});
@@ -81,7 +82,7 @@ function request() {
     <label for="e">Your email</label>
     <input id="e" type="email" autocomplete="off"><div class="err" id="ee" role="alert"></div>
     <div class="row">
-      <button class="btn" type="submit">Send request</button>
+      <button class="btn" type="submit">Continue</button>
       <button class="btn ghost" type="button" onclick="go('details')">Cancel</button>
     </div>
   </form>
@@ -95,7 +96,55 @@ function submitReq(ev) {
   let ok = true;
   document.getElementById('en').textContent = n ? '' : (ok = false, 'Enter your name.');
   document.getElementById('ee').textContent = /^\S+@\S+\.\S+$/.test(e) ? '' : (ok = false, 'Enter an email like name@example.com.');
-  if (ok) { state.booking = {n, e}; go('booked'); }
+  if (ok) { state.booking = {n, e}; go('questions'); }
+  return false;
+}
+
+function questions() {
+  const s = SESSIONS.find(x => x.id === state.sel);
+  const opt = (name, items) => items.map((t, i) =>
+    `<label class="choice"><input type="${name === 'q2' ? 'checkbox' : 'radio'}" name="${name}" value="${t}"> ${t}</label>`).join('');
+  return `
+  <p class="muted">Step 2 of 2 · ${s.name}, ${s.day} ${s.time}</p>
+  <h1>Tell ${s.name.split(' ')[0]} what you need</h1>
+  <p>A few quick questions so your volunteer can prepare. Questions 1 to 3 are required; the rest are optional.</p>
+  <form onsubmit="return submitQs(event)" novalidate>
+    <fieldset><legend>1. Where are you with your resume?</legend>
+      ${opt('q1', ['I have not started', 'I have a first draft', 'I have a draft I want to polish'])}
+      <div class="err" id="eq1" role="alert"></div></fieldset>
+    <fieldset><legend>2. What are you unsure about? (choose any)</legend>
+      ${opt('q2', ['Layout and spacing', 'Wording and bullet points', 'What to include', 'Length', 'Describing projects'])}
+      <div class="err" id="eq2" role="alert"></div></fieldset>
+    <fieldset><legend>3. What are you applying for?</legend>
+      ${opt('q3', ['Internship or co-op', 'Campus or part-time job', 'Not sure yet'])}
+      <div class="err" id="eq3" role="alert"></div></fieldset>
+    <label for="q4">4. Describe your biggest doubt in a sentence (optional)</label>
+    <textarea id="q4" rows="3" placeholder="For example: I am not sure my projects section is clear."></textarea>
+    <label for="q5">5. Anything you want your volunteer to know? (optional)</label>
+    <textarea id="q5" rows="2"></textarea>
+    <div class="row">
+      <button class="btn" type="submit">Confirm booking</button>
+      <button class="btn ghost" type="button" onclick="go('request')">Back</button>
+    </div>
+  </form>
+  <p class="muted">Use fictional answers only. Nothing is sent.</p>`;
+}
+
+function submitQs(ev) {
+  ev.preventDefault();
+  const one = n => { const c = document.querySelector(`input[name=${n}]:checked`); return c ? c.value : ''; };
+  const many = n => [...document.querySelectorAll(`input[name=${n}]:checked`)].map(c => c.value);
+  const a = {stage: one('q1'), doubts: many('q2'), goal: one('q3'),
+             note: document.getElementById('q4').value.trim(), extra: document.getElementById('q5').value.trim()};
+  let ok = true;
+  document.getElementById('eq1').textContent = a.stage ? '' : (ok = false, 'Choose one option.');
+  document.getElementById('eq2').textContent = a.doubts.length ? '' : (ok = false, 'Choose at least one option.');
+  document.getElementById('eq3').textContent = a.goal ? '' : (ok = false, 'Choose one option.');
+  if (ok) {
+    state.answers = a;
+    state.bookings.push({id: state.nextId++, sessionId: state.sel, name: state.booking.n, email: state.booking.e, answers: a, status: 'Requested'});
+    go('booked');
+  }
   return false;
 }
 
@@ -105,12 +154,15 @@ function booked() {
   <div class="check" aria-hidden="true">✓</div>
   <h1>Request sent</h1>
   <p>${esc(b.n)}, your request for ${s.day} at ${s.time} with ${s.name} is confirmed. This is a simulation: no email was sent.</p>
+  <div class="sum"><strong>Shared with your volunteer</strong><br>
+    <span class="muted">Focus: ${esc(state.answers.doubts.join(', '))} · Applying for: ${esc(state.answers.goal)}</span></div>
   <div class="sum">
     <strong>Want to pass it on?</strong>
     <p style="margin:6px 0 12px">If you like, offer a free 30-minute session to another student. You can skip this; your session does not depend on it.</p>
     <button class="btn" onclick="go('offer')">Offer help</button>
     <button class="btn ghost" onclick="go('home')">Not now</button>
-  </div>`;
+  </div>
+  <div class="row"><button class="btn ghost" onclick="go('manage')">Manage my sessions</button></div>`;
 }
 
 function offer() {
@@ -140,7 +192,9 @@ function submitOffer(ev) {
   [['on','Enter your name.'], ['od','Choose a day.'], ['ot','Choose a time.']].forEach(([id, msg]) => {
     document.getElementById('e' + id).textContent = v(id) ? '' : (ok = false, msg);
   });
-  if (ok) { state.offer = {n:v('on'), d:v('od'), t:v('ot'), p:v('op')}; go('offered'); }
+  if (ok) { state.offer = {n:v('on'), d:v('od'), t:v('ot'), p:v('op')};
+    state.offers.push({id: state.nextOfferId++, ...state.offer, status: 'Open'});
+    go('offered'); }
   return false;
 }
 
@@ -151,7 +205,8 @@ function offered() {
   <h1>Offer posted</h1>
   <p>Thank you, ${esc(o.n)}. Your offer of 30 minutes on ${o.d} ${o.t.toLowerCase()} for “${o.p}” is posted. This is a simulation: nothing was published.</p>
   <div class="row">
-    <button class="btn" onclick="go('find')">Find help</button>
+    <button class="btn" onclick="go('myOffers')">Manage my offers</button>
+    <button class="btn ghost" onclick="go('find')">Find help</button>
     <button class="btn ghost" onclick="go('home')">Go home</button>
   </div>`;
 }
