@@ -6,7 +6,6 @@
 <title>Pay It Forward</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="manage-sessions.css">
-<link rel="stylesheet" href="backend.css">
 </head>
 <body>
 <header>
@@ -19,32 +18,24 @@
     <button onclick="go('incoming')">Requests</button>
     <button onclick="go('how')">How it works</button>
     <button class="offer" onclick="go('offer')">Offer help</button>
-    <button onclick="go('dashboard')">Dashboard</button>
-    <button onclick="go('profile')">Profile</button>
-    <button onclick="go('notifications')">Alerts <span id="notif-badge" class="badge"></span></button>
-    <button onclick="doLogout()">Log out</button>
   </nav>
 </header>
 <main id="app" tabindex="-1"></main>
 
 <script src="[cdn.jsdelivr.net](https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2)"></script>
+<script src="supabase.js"></script>
 <script src="manage-sessions.js"></script>
 <script src="my-offers.js"></script>
 <script src="incoming-requests.js"></script>
 <script src="script.js"></script>
-<script src="supabase.js"></script>
 <script src="auth.js"></script>
 <script src="sessions.js"></script>
-<script src="notifications.js"></script>
 <script>
   (async () => {
     if (!window.state) return;
-    try {
-      state.me = await currentProfile();
-      if (state.me) state.unread = await unreadCount();
-    } catch (e) { console.warn('Supabase not reachable:', e.message); }
+    try { state.me = await currentProfile(); }
+    catch (e) { console.warn('Supabase not reachable:', e.message); }
     go('home');
-    updateBadge();
   })();
 </script>
 </body>
