@@ -99,7 +99,7 @@ function request() {
   </form>`;
 }
 
-async function submitReq(ev) {
+function submitReq(ev) {
   ev.preventDefault();
   const name = document.getElementById('n').value.trim();
   const email = document.getElementById('e').value.trim();
@@ -110,21 +110,21 @@ async function submitReq(ev) {
 
   const o = state.offer;
   const at = topicToDate(o.day, o.slot);
-  const { error } = await sb.from('bookings').insert({
+  sb.from('bookings').insert({
     offer_id: o.id, helper_id: o.helper_id,
     student_id: state.me ? state.me.id : null,
     student_name: name, student_email: email,
     note: document.getElementById('q4').value.trim() || null,
     session_at: at.toISOString(), status: 'Requested'
+  }).then(({ error }) => {
+    if (error) { document.getElementById('ee').textContent = error.message; return; }
+    if (o.helper_id !== (state.me && state.me.id)) {
+      notify(o.helper_id,
+        name + ' registered for your ' + o.topic + ' session on ' + o.day + ' at ' + o.slot + '.', 'received');
+    }
+    state.booked = { name, at, o };
+    go('booked');
   });
-  if (error) { document.getElementById('ee').textContent = error.message; return false; }
-
-  if (o.helper_id !== (state.me && state.me.id)) {
-    await notify(o.helper_id,
-      `${name} registered for your ${o.topic} session on ${o.day} at ${o.slot}.`, 'manage');
-  }
-  state.booked = { name, at, o };
-  go('booked');
   return false;
 }
 
@@ -310,20 +310,19 @@ function rate() {
   </form>`;
 }
 
-async function submitRating(ev) {
+function submitRating(ev) {
   ev.preventDefault();
   const c = document.querySelector('input[name=stars]:checked');
   if (!c) { document.getElementById('estars').textContent = 'Choose a rating.'; return false; }
   const b = state.rateTarget;
   const mine = state.me.id === b.helper_id;
-  await sb.from('ratings').insert({
+  sb.from('ratings').insert({
     booking_id: b.id,
     rater_id: state.me.id,
     ratee_id: mine ? b.student_id : b.helper_id,
     stars: parseInt(c.value, 10),
     comment: document.getElementById('rc').value.trim() || null
-  });
-  go('manage');
+  }).then(() => go('manage'));
   return false;
 }
 
@@ -349,7 +348,7 @@ function offer() {
   </form>`;
 }
 
-async function submitOffer(ev) {
+function submitOffer(ev) {
   ev.preventDefault();
   const day = document.getElementById('od').value;
   const slot = document.getElementById('ot').value;
@@ -357,13 +356,14 @@ async function submitOffer(ev) {
   document.getElementById('eod').textContent = day ? '' : (ok = false, 'Choose a day.');
   document.getElementById('eot').textContent = slot ? '' : (ok = false, 'Choose a time.');
   if (!ok) return false;
-  const { error } = await sb.from('offers').insert({
+  sb.from('offers').insert({
     helper_id: state.me.id, day, slot,
     topic: document.getElementById('op').value,
     blurb: document.getElementById('ob').value.trim() || null
+  }).then(({ error }) => {
+    if (error) { document.getElementById('eod').textContent = error.message; return; }
+    go('myOffers');
   });
-  if (error) { document.getElementById('eod').textContent = error.message; return false; }
-  go('myOffers');
   return false;
 }
 
